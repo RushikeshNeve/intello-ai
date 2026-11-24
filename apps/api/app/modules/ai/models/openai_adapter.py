@@ -9,6 +9,7 @@ from __future__ import annotations
 import random
 import time
 from collections.abc import Callable
+from typing import Any
 
 import httpx
 
@@ -30,6 +31,8 @@ class OpenAIChatModel(OpenAICompatibleChat):
         sleeper: Callable[[float], None] = time.sleep,
         jitter: Callable[[], float] = random.random,
         transport: httpx.BaseTransport | None = None,
+        extra_body: dict[str, Any] | None = None,
+        extra_headers: dict[str, str] | None = None,
     ) -> OpenAIChatModel:
         key = settings.openai_key()
         if not key:
@@ -52,4 +55,6 @@ class OpenAIChatModel(OpenAICompatibleChat):
             sleeper=sleeper,
             jitter=jitter,
             transport=transport,
+            extra_body=extra_body,
+            extra_headers=extra_headers,
         )

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from typing import Any, Final
 
@@ -140,17 +140,41 @@ def try_redact(value: str) -> str:
         return value
 
 
-def _apply(text: str, spans: list[tuple[int, int]]) -> str:
+def _placeholder_source() -> Callable[[str, str], str]:
+    """Stable per-stream ``[TYPE_n]`` placeholders (mapping never leaves this object)."""
+    try:
+        from app.modules.firewall.pii import Redactor
+
+        red = Redactor("placeholder")
+        return lambda kind, value: red._token(kind, value)
+    except Exception:  # noqa: BLE001
+        return lambda _kind, _value: REDACTED
+
+
+def pii_findings(text: str) -> list[Finding]:
+    """PII spans over the WHOLE accumulated text (``modules.firewall.pii`` when it exists), so a
+    value split across stream chunks is matched once complete. Redactable only; rule ids only."""
+    try:
+        import importlib
+
+        mod: Any = importlib.import_module("app.modules.firewall.pii")
+        return [Finding(f"pii_{f.type.lower()}", f.start, f.end, True) for f in mod.detect(text)]
+    except Exception:  # noqa: BLE001 - pii is optional and must never break the answer
+        return []
+
+
+def _apply(text: str, spans: list[tuple[int, int]], repl: dict[tuple[int, int], str]) -> str:
     out: list[str] = []
     pos = 0
     for start, end in sorted(spans):
+        token = repl.get((start, end), REDACTED)
         if start < pos:
             end = max(end, pos)
             start = pos
             if end <= start:
                 continue
         out.append(text[pos:start])
-        out.append(REDACTED)
+        out.append(token)
         pos = end
     out.append(text[pos:])
     return "".join(out)
@@ -170,6 +194,7 @@ class StreamGuard:
         self.rule_ids: set[str] = set()
         self.findings = 0
         self.redactions = 0
+        self._placeholders = _placeholder_source()
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -184,6 +209,12 @@ class StreamGuard:
     def _scan(self) -> list[Finding]:
         try:
             found = find(self.raw, self.ctx)
+            if self.mode == REDACT:  # on the full text, not per emitted segment
+                found += [
+                    p
+                    for p in pii_findings(self.raw)
+                    if not any(p.start < f.end and f.start < p.end for f in found)
+                ]
         except Exception:  # noqa: BLE001 - fail safe per mode
             if self.mode in (BLOCK, REDACT):
                 self.rule_ids.add("guard_error")
@@ -202,7 +233,12 @@ class StreamGuard:
         seg = self.raw[self._sent : upto]
         if self.mode == REDACT:
             self.redactions += len(seg_spans)
-            seg = try_redact(_apply(seg, [(max(s, 0), e) for s, e in seg_spans]))
+            repl: dict[tuple[int, int], str] = {}
+            for f in found:
+                if f.rule_id.startswith("pii_") and f.redactable and f.end <= upto:
+                    key = (max(f.start - self._sent, 0), f.end - self._sent)
+                    repl[key] = self._placeholders(f.rule_id[4:].upper(), self.raw[f.start : f.end])
+            seg = _apply(seg, [(max(s, 0), e) for s, e in seg_spans], repl)
         self._sent = upto
         return seg
 

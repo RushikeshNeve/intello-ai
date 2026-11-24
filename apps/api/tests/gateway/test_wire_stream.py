@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import uuid
 from collections.abc import Callable
 from typing import Any
 
@@ -333,6 +334,39 @@ def test_openai_sends_key_only_in_header_and_uses_max_completion_tokens() -> Non
     assert req.headers["authorization"] == f"Bearer {SECRET}"
     assert SECRET not in req.content.decode()
     assert "max_completion_tokens" in json.loads(req.content)
+
+
+def test_openai_zero_retention_flag_is_sent_only_when_policy_enables_it() -> None:
+    from app.modules.ai.egress import zero_retention
+    from app.modules.ai.gateway import InMemoryPolicySource, ModelPolicy, get_chat_model
+
+    org = uuid.uuid4()
+    seen: list[dict[str, object]] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(req.content))
+        return httpx.Response(200, content=sse_body("ok"))
+
+    for enabled in (True, False):
+        seen.clear()
+
+        policy = ModelPolicy(
+            allow_external=True,
+            allowed_providers=frozenset({"openai"}),
+            hosted_models_allowed=True,
+            provider_zero_retention=enabled,
+        )
+        model = get_chat_model(
+            InMemoryPolicySource({org: policy}),
+            org,
+            settings(OPENAI_API_KEY=SECRET, AI_EXTERNAL_PROVIDERS_ENABLED=True),
+            transport=httpx.MockTransport(handler),
+        )
+        assert list(model.stream(MSGS)) == ["ok"]  # type: ignore[arg-type]
+        assert ("store" in seen[0]) is enabled
+        if enabled:
+            assert seen[0]["store"] is False
+    assert zero_retention("unknown-provider") is None  # unknown providers: 'verify', not sent
 
 
 def test_openai_requires_key() -> None:

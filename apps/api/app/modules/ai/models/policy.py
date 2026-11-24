@@ -44,6 +44,9 @@ class ModelPolicy:
     # M14.04 outbound PII guard (hosted providers only): off | redact | block.
     pii_outbound: str = "off"
     pii_restore: bool = False  # put placeholders back in the answer (default: never)
+    # M14.04: ask hosted providers not to retain (OpenAI ``store: false``); unknown providers
+    # have no known flag (see ``egress.PROVIDER_RETENTION``, notes marked 'verify').
+    provider_zero_retention: bool = True
     pii_secrets: str = "block"  # when enabled: secrets/keys block (default) or are redacted
 
     @classmethod
