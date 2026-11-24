@@ -629,6 +629,8 @@ ORG_SCOPED_TABLES: Final = (
     # M13.02/03 capture + feedback (migrations 0020_ai_run_captures, 0021_answer_feedback).
     "ai_run_captures",
     "answer_feedback",
+    # M13.05 daily quality snapshots (migration 0029_quality_snapshots).
+    "quality_snapshots",
     # M14.01/03 firewall policy (migration 0023_firewall_policies).
     "firewall_policies",
     # M14.07 abuse protection and canaries (migration 0025_abuse_canaries).

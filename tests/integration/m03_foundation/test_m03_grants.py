@@ -54,6 +54,7 @@ NEXT_PHASE_TABLES = {
     "abuse_settings",
     "workspace_pii_settings",
     "tenant_keys",
+    "quality_snapshots",
 }
 ALL_PRIVILEGES = ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")
 SEARCH_PATH = ["search_path=pg_catalog, public, pg_temp"]

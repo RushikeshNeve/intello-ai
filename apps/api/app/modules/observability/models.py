@@ -4,9 +4,19 @@ the sweep function live in the migration; the module reads and writes with SQL (
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Text, UniqueConstraint, text
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -51,3 +61,21 @@ class AiRunCapture(Base):
         _tstz(), nullable=False, server_default=text("now()")
     )
     expires_at: Mapped[datetime] = mapped_column(_tstz(), nullable=False)
+
+
+class QualitySnapshot(Base):
+    """One org-day of answer-quality numbers (migration 0029); numbers only, never text."""
+
+    __tablename__ = "quality_snapshots"
+
+    org_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    runs: Mapped[int] = mapped_column(Integer)
+    abstain_rate: Mapped[float] = mapped_column(Float)
+    citation_invalid_rate: Mapped[float] = mapped_column(Float)
+    mean_latency_ms: Mapped[float] = mapped_column(Float)
+    tokens_per_answer: Mapped[float] = mapped_column(Float)
+    retrieval_hits_mean: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(_tstz(), server_default=text("now()"))
