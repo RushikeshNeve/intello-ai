@@ -16,3 +16,7 @@
 - API: `PUT|GET /v1/orgs/{o}/chat/messages/{id}/feedback` (message must be the caller's: concealed 404); `GET /v1/orgs/{o}/feedback/review-queue` (admins): down-voted run ids + chunk ids (cited chunks plus captured evidence) in golden-set review shape.
 - Web: `features/chat/feedback-buttons.tsx` thumbs + reason select on assistant messages.
 - Migrations chain on `0019c_shadow_runs`; coordinator re-chains. Shared additive edits: `core/models.py` (table list + imports), `main.py`, `dispatcher.py`, `knowledge/deletion.py`, `chat.py`, m04 schema test chain/grants.
+
+## M13.06
+- Optional export: `infrastructure/compose/llm-observability.yml` (profile `llm-observability`, overlay on `observability.yml`) adds Phoenix (pinned `arizephoenix/phoenix:version-8.20.0`, UI on 127.0.0.1:6006) and swaps the collector config for `observability/otel-collector-llm.yaml` (second pipeline, only `ukos.*` spans). Off by default; docs `docs/ops/llm-observability-export.md` (Langfuse variant, keys env-driven, none committed).
+- Follow-up (4) done: research stages `ukos.research.plan|retrieve|synthesize|report` (attrs `seq`, `subquery_budget`) in `ResearchExecutor._run`, `ukos.graph.extract` (`chunks`) in `graph/tasks.py`; `set_prompt` called for both. Same `stage()` no-op when OTEL is off; test `tests/research/test_research_spans.py` (canary).

@@ -20,6 +20,7 @@ from typing import Final
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core import tracing_genai
 from app.core.config import Settings
 from app.modules import prompts
 from app.modules.ai.models.policy import PolicyDenied
@@ -112,13 +113,15 @@ def extract_revision(
         if prompt.sha256 == prompts.sha256_of(prompts.default_body("graph_extract"))
         else f"{EXTRACTOR_VERSION}+p{prompt.sha256[:12]}"
     )
-    extraction = extract_chunks(
-        model,
-        chunks,
-        batch_size=settings.GRAPH_EXTRACT_BATCH_CHUNKS,
-        max_entities_per_chunk=settings.GRAPH_MAX_ENTITIES_PER_CHUNK,
-        instruction=prompt.body,
-    )
+    tracing_genai.set_prompt(prompt.version_id, prompt.sha256)
+    with tracing_genai.stage("graph.extract", chunks=len(chunks)):
+        extraction = extract_chunks(
+            model,
+            chunks,
+            batch_size=settings.GRAPH_EXTRACT_BATCH_CHUNKS,
+            max_entities_per_chunk=settings.GRAPH_MAX_ENTITIES_PER_CHUNK,
+            instruction=prompt.body,
+        )
 
     with sessions(org_id) as session:
         if _fence(session, org_id, document_id, revision_id) is None:

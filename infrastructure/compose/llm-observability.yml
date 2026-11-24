@@ -1,0 +1,38 @@
+# Intello AI (UKOS) - optional LLM observability export (M13.06). OFF by default.
+#
+# Overlay on top of the observability overlay (it reuses its otel-collector). Profile `llm-observability`:
+#
+#   docker compose -f compose.yaml -f compose.override.yaml -f infrastructure/compose/observability.yml \
+#     -f infrastructure/compose/llm-observability.yml --profile observability --profile llm-observability up -d
+#
+# Phoenix (Arize) is the default target: one container, no extra database, OTLP-native. Langfuse needs
+# Clickhouse, Redis and S3 too; the docs (docs/ops/llm-observability-export.md) explain how to point the
+# collector at a Langfuse you already run. Everything is internal to the compose network: nothing is
+# published on the host except the Phoenix UI on 127.0.0.1. No secrets are committed; Phoenix runs
+# without auth on loopback only (set PHOENIX_ENABLE_AUTH=true and PHOENIX_SECRET to require login).
+#
+# The collector config (observability/otel-collector-llm.yaml) fans GenAI spans (ukos.generate/embed/
+# research.*/graph.*) out to Phoenix in addition to Jaeger. Spans carry numbers and ids only, no text.
+
+services:
+  otel-collector:
+    volumes:
+      - ./observability/otel-collector-llm.yaml:/etc/otelcol/config.yaml:ro
+    depends_on: [jaeger, phoenix]
+    profiles: ["observability", "llm-observability"]
+
+  phoenix:
+    image: ${PHOENIX_IMAGE:-arizephoenix/phoenix:version-8.20.0}
+    profiles: ["llm-observability"]
+    environment:
+      PHOENIX_ENABLE_AUTH: ${PHOENIX_ENABLE_AUTH:-false}
+      PHOENIX_SECRET: ${PHOENIX_SECRET:-}
+      PHOENIX_WORKING_DIR: /data
+    volumes:
+      - phoenix-data:/data
+    expose: ["4317", "6006"]
+    ports:
+      - "${UKOS_BIND_HOST:-127.0.0.1}:${PHOENIX_HOST_PORT:-6006}:6006"
+
+volumes:
+  phoenix-data: {}
