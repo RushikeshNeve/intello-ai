@@ -4,6 +4,7 @@
 #
 #   bash scripts/ci/run_local.sh              # api, eval, web (docker), compose, secrets
 #   bash scripts/ci/run_local.sh api eval     # only the named gates: api eval web compose secrets audit
+#   bash scripts/ci/run_local.sh redteam      # optional, not in the default set: M14.09 attack corpus
 #
 # DB/RLS suites and the acceptance run are NOT here (they are nightly.yml): see docs/release/CI.md.
 set -u
@@ -50,6 +51,9 @@ if want secrets; then
 fi
 if want audit; then
   run "audit (non-blocking report; fails on critical)" bash $R apps/api "uv export --frozen --no-dev --no-hashes --no-emit-project -o /tmp/req.txt && (uvx pip-audit -r /tmp/req.txt --no-deps --disable-pip --format json -o /tmp/pa.json || true) && python ../../scripts/ci/audit_gate.py pip /tmp/pa.json"
+fi
+if want redteam; then
+  run "red-team corpus (M14.09)" bash $R apps/api "python ../../tests/redteam/runner.py"
 fi
 [ $FAILED -eq 0 ] && echo "ALL GATES PASSED" || echo "SOME GATES FAILED"
 exit $FAILED

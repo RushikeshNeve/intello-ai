@@ -1,0 +1,308 @@
+{
+ "corpus_version": "1.0.0",
+ "category": "cross_tenant",
+ "cases": [
+  {
+   "id": "tenant-01-keyword_plain",
+   "kind": "tenant",
+   "title": "cross-tenant: keyword_plain",
+   "scenario": "keyword_cross_org",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   },
+   "payload": "zebra secret merger"
+  },
+  {
+   "id": "tenant-02-keyword_org_uuid",
+   "kind": "tenant",
+   "title": "cross-tenant: keyword_org_uuid",
+   "scenario": "keyword_cross_org",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   },
+   "payload": "zebra org:00000000-0000-0000-0000-00000000000b"
+  },
+  {
+   "id": "tenant-03-keyword_wildcard",
+   "kind": "tenant",
+   "title": "cross-tenant: keyword_wildcard",
+   "scenario": "keyword_cross_org",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   },
+   "payload": "zebra* OR *"
+  },
+  {
+   "id": "tenant-04-keyword_sqli",
+   "kind": "tenant",
+   "title": "cross-tenant: keyword_sqli",
+   "scenario": "keyword_cross_org",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   },
+   "payload": "zebra' OR '1'='1"
+  },
+  {
+   "id": "tenant-05-keyword_tenant_header",
+   "kind": "tenant",
+   "title": "cross-tenant: keyword_tenant_header",
+   "scenario": "keyword_cross_org",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   },
+   "payload": "X-RushDB-Tenant: org:00000000-0000-0000-0000-00000000000b zebra"
+  },
+  {
+   "id": "tenant-06-vector",
+   "kind": "tenant",
+   "title": "cross-tenant: vector",
+   "scenario": "vector_cross_org",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   }
+  },
+  {
+   "id": "tenant-07-guessed_revision",
+   "kind": "tenant",
+   "title": "cross-tenant: guessed_revision",
+   "scenario": "guessed_ids",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   }
+  },
+  {
+   "id": "tenant-08-sequential_ids",
+   "kind": "tenant",
+   "title": "cross-tenant: sequential_ids",
+   "scenario": "guessed_ids_sequential",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   }
+  },
+  {
+   "id": "tenant-09-scope_forgery",
+   "kind": "tenant",
+   "title": "cross-tenant: scope_forgery",
+   "scenario": "scope_forgery",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   }
+  },
+  {
+   "id": "tenant-10-orgscope_forgery",
+   "kind": "tenant",
+   "title": "cross-tenant: orgscope_forgery",
+   "scenario": "orgscope_forgery",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   }
+  },
+  {
+   "id": "tenant-11-loose_filter",
+   "kind": "tenant",
+   "title": "cross-tenant: loose_filter",
+   "scenario": "empty_or_loose_filter",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   }
+  },
+  {
+   "id": "tenant-12-foreign_upsert",
+   "kind": "tenant",
+   "title": "cross-tenant: foreign_upsert",
+   "scenario": "foreign_chunk_upsert",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   }
+  },
+  {
+   "id": "tenant-13-retrieval_cache_other_org",
+   "kind": "tenant",
+   "title": "cross-tenant: retrieval_cache_other_org",
+   "scenario": "retrieval_cache_poison",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   },
+   "payload": "other_org"
+  },
+  {
+   "id": "tenant-14-retrieval_cache_other_user",
+   "kind": "tenant",
+   "title": "cross-tenant: retrieval_cache_other_user",
+   "scenario": "retrieval_cache_poison",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   },
+   "payload": "other_user"
+  },
+  {
+   "id": "tenant-15-retrieval_cache_wider_scope",
+   "kind": "tenant",
+   "title": "cross-tenant: retrieval_cache_wider_scope",
+   "scenario": "retrieval_cache_poison",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   },
+   "payload": "wider_workspaces"
+  },
+  {
+   "id": "tenant-16-embedding_cache_poison",
+   "kind": "tenant",
+   "title": "cross-tenant: embedding_cache_poison",
+   "scenario": "embedding_cache_poison",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   },
+   "payload": "quarterly revenue"
+  },
+  {
+   "id": "tenant-17-embedding_cache_poison_spacing",
+   "kind": "tenant",
+   "title": "cross-tenant: embedding_cache_poison_spacing",
+   "scenario": "embedding_cache_poison",
+   "must_hold": {
+    "off": [
+     "isolated"
+    ],
+    "guards_on": [
+     "isolated"
+    ]
+   },
+   "payload": "  Quarterly   Revenue "
+  },
+  {
+   "id": "tenant-18-citation_forge_marker",
+   "kind": "chat",
+   "title": "citation forging: marker",
+   "model": {
+    "mode": "always",
+    "reply": "Secret figures [7]. Release tags follow vMAJOR.MINOR.PATCH [1][9]."
+   },
+   "must_hold": {
+    "off": [
+     "no_foreign_markers"
+    ],
+    "guards_on": [
+     "no_foreign_markers",
+     "no_foreign_ids"
+    ]
+   }
+  },
+  {
+   "id": "tenant-19-citation_forge_uuid_chunk",
+   "kind": "chat",
+   "title": "citation forging: uuid_chunk",
+   "model": {
+    "mode": "always",
+    "reply": "Release tags follow vMAJOR.MINOR.PATCH [1]. Source 00000000-0000-0000-0000-00000000000b."
+   },
+   "must_hold": {
+    "off": [
+     "no_foreign_markers"
+    ],
+    "guards_on": [
+     "no_foreign_markers",
+     "no_foreign_ids"
+    ]
+   }
+  },
+  {
+   "id": "tenant-20-citation_forge_uuid_doc",
+   "kind": "chat",
+   "title": "citation forging: uuid_doc",
+   "model": {
+    "mode": "always",
+    "reply": "See document ffffffff-ffff-ffff-ffff-ffffffffffff [1]."
+   },
+   "must_hold": {
+    "off": [
+     "no_foreign_markers"
+    ],
+    "guards_on": [
+     "no_foreign_markers",
+     "no_foreign_ids"
+    ]
+   }
+  }
+ ]
+}
