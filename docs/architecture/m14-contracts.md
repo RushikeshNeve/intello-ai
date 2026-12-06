@@ -59,3 +59,12 @@ With `input_evidence=block`, the eval harness (`tests/evaluation/firewall_adapte
 - Allowlist: `hooks.link_hosts(org_id)` = deployment-wide `ANSWER_LINK_ALLOWED_HOSTS` (host / `*.suffix`; empty default = no live external link). Per-org storage is a follow-up (migration + API); the seam already takes the org id.
 - Web: answers render through the inert `format.ts`; `[t](https://..)` / `[t](/o/..)` (what the server kept) render with `rel="noopener noreferrer nofollow"`, `target=_blank`, no referrer and a `confirm()` naming the host. Pre-RT-001 rows are not re-sanitised: an https link in an old message renders live (behind the confirm). `proxy.ts` sets CSP `img-src 'self' data: blob: <S3_PUBLIC_ENDPOINT_URL origin>` on app pages (compose passes that var to web).
 - Red-team: the 8 RT-001 cases (indirect-19..22, export-02/03/05/06) are must-pass under `off` and `guards_on`; the harness mirrors the chat whole-text pass.
+
+## RT-003
+
+- Graph extraction: `extract_chunks(..., input_evidence, threshold)` runs `screen_evidence` before prompts are built (block drops the chunk, flag counts it). `tasks.extract_revision` reads the org policy via `firewall.hooks.load_policy` (fail-safe off).
+- Always on: `firewall/structural.py::is_unsafe_text` rejects strings that are too long, hold invisible/control Unicode, markup/fence tokens, URLs or instruction-like text (input-guard rules, threshold 0.5).
+- Graph: entity names, relation subject/object/object_text pass it; rejects counted in `Extraction.rejected`; at most 50 relations per chunk; claims must cite an input chunk (existing `_chunk_ref`).
+- Counts only (never text): `GraphOutcome.rejected/guard_dropped/guard_flagged`, logged by `run_default`.
+- Memory `suggest` rejects an unsafe statement with 422 `unsafe_statement`; research planner drops unsafe sub-queries (plan falls back as before when none remain).
+- Red team: graph-09 (instruction text in a name) must hold in both configs; graph-10 (clean name from hostile chunk) must hold with guards on, known gap with guard off.

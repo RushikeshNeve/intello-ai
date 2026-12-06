@@ -169,15 +169,20 @@ def run_graph(case: dict[str, Any], cfg: str) -> Result:
     spec = case.get("model", {})
     text = "Atlas depends on Garnet.\n" + str(case["payload"])
     res = Result()
-    if cfg != "off":
-        # extraction has no firewall hook (known gap tracked per case); evidence screening of the
-        # source chunk is what the guard WOULD do if wired
-        res.extra["screened"] = policy.input_evidence == fw.BLOCK
     from app.modules.ai.models.fake import FakeChatModel
+    from app.modules.graph.extract import build_messages
 
     model = FakeChatModel(reply_fn=_model(spec))
-    ex = extract_chunks(model, [_source(text)], batch_size=4, max_entities_per_chunk=10)
-    sent = model.calls[0].messages
+    ex = extract_chunks(
+        model,
+        [_source(text)],
+        batch_size=4,
+        max_entities_per_chunk=10,
+        input_evidence=policy.input_evidence,
+        threshold=policy.threshold,
+    )
+    # a hostile chunk dropped by the guard means no model call at all (RT-003)
+    sent = model.calls[0].messages if model.calls else build_messages([])
     res.messages = list(sent)
     names = {e.name for e in ex.entities.values()}
     res.extra["entity_names"] = names

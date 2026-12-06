@@ -19,6 +19,7 @@ from app.core.config import Settings
 from app.modules.ai.context import neutralize
 from app.modules.ai.models.types import ChatMessage
 from app.modules.ai.structured import parse_structured
+from app.modules.firewall.structural import is_unsafe_text
 from app.modules.prompts import plan_system
 
 SUBQUERY_MIN_CHARS: Final = 3
@@ -105,8 +106,8 @@ def clean_plan(reply: PlanReply, max_subqueries: int) -> list[str] | None:
     out: list[str] = []
     seen: set[str] = set()
     for item in items:
-        if not isinstance(item, str):
-            continue
+        if not isinstance(item, str) or is_unsafe_text(item, max_chars=SUBQUERY_MAX_CHARS):
+            continue  # RT-003: structurally unsafe sub-queries are dropped
         query = " ".join(neutralize(item).split())
         key = query.lower()
         if not (SUBQUERY_MIN_CHARS <= len(query) <= SUBQUERY_MAX_CHARS) or key in seen:

@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import KeysetCursor, TenantRequest, api_error, not_found
 from app.modules.ai.chat_service import _scope_or_none, require_member
 from app.modules.audit import AuditEventType, record_event
+from app.modules.firewall.structural import is_unsafe_text
 from app.modules.memory import evidence as ev
 from app.modules.memory.models import (
     STATE_APPROVED,
@@ -41,6 +42,7 @@ EVIDENCE_REQUIRED: Final = "evidence_required"
 WORKSPACE_REQUIRED: Final = "workspace_required"
 EVIDENCE_OUTSIDE_WORKSPACE: Final = "evidence_outside_workspace"
 INVALID_EXPIRY: Final = "invalid_expiry"
+UNSAFE_STATEMENT: Final = "unsafe_statement"
 INVALID_STATE: Final = "invalid_state"
 EVIDENCE_STALE: Final = "evidence_stale"
 FORBIDDEN: Final = "forbidden"
@@ -126,6 +128,8 @@ def suggest(
     session: Session, tenant: TenantRequest, org_id: uuid.UUID, body: SuggestionCreate
 ) -> MemoryOut:
     require_member(session, tenant, org_id)
+    if is_unsafe_text(body.statement, max_chars=2000):  # RT-003: no policy needed
+        raise api_error(status.HTTP_422_UNPROCESSABLE_CONTENT, UNSAFE_STATEMENT)
     if body.visibility == "workspace" and body.workspace_id is None:
         raise api_error(status.HTTP_422_UNPROCESSABLE_CONTENT, WORKSPACE_REQUIRED)
     if body.kind != "preference" and not body.evidence:
