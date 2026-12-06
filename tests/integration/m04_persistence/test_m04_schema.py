@@ -45,6 +45,7 @@ NEXT_PHASE_CHAIN = (
     "0026_tenant_keys",
     "0027_pii_policy",
     "0028_org_hosted_optin",
+    "0029_quality_snapshots",
 )
 HEAD = NEXT_PHASE_CHAIN[-1]
 PREVIOUS = "0006_ingestion_requeue"

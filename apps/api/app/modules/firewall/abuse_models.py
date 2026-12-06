@@ -12,7 +12,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.models import Base, _in, _tstz
 
-EVENT_KINDS: Final = ("abuse_anomaly", "canary_hit")
+EVENT_KINDS: Final = ("abuse_anomaly", "canary_hit", "quality_drift")
 SEVERITIES: Final = ("low", "medium", "high")
 ACTIONS: Final = ("off", "flag", "throttle", "block")
 

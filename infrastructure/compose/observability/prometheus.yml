@@ -1,4 +1,5 @@
 # Scrapes the internal metrics listeners (container port 9464, compose network only).
+rule_files: ["/etc/prometheus/alerts/*.yml"]
 global:
   scrape_interval: 10s
 scrape_configs:

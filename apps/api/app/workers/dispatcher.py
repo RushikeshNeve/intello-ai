@@ -454,6 +454,15 @@ class Dispatcher:
             else:
                 if expired:
                     log.info("capture sweep deleted %s capture(s)", expired)
+            try:  # M13.05: daily quality snapshots + drift flags (off unless QUALITY_DRIFT_ENABLED)
+                from app.modules.observability.drift import run_daily
+
+                drifted = run_daily(self.engine)
+            except Exception as exc:  # noqa: BLE001 - maintenance must not stop the dispatcher
+                log.error("quality drift job failed (%s)", type(exc).__name__)
+            else:
+                if drifted:
+                    log.info("quality drift flagged %s org(s)", drifted)
 
 
 def health_ok(settings: WorkerSettings, *, now: float | None = None) -> bool:

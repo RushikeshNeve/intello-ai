@@ -58,6 +58,7 @@ services:
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
     volumes:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/alerts:/etc/prometheus/alerts:ro
     ports:
       - "${UKOS_BIND_HOST:-127.0.0.1}:${PROMETHEUS_HOST_PORT:-9390}:9090"
 

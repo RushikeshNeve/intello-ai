@@ -1,0 +1,63 @@
+# M13.05 AI quality and cost alerts. Loaded by Prometheus (rule_files); no org/user labels exist on these metrics.
+# Rates are per generate call; every rule needs a minimum traffic so an idle system never fires.
+groups:
+  - name: ukos-ai-quality
+    rules:
+      - record: ukos:ai_generate_rate1h
+        expr: sum(rate(ukos_ai_request_duration_seconds_count{kind="generate"}[1h]))
+      - record: ukos:ai_abstain_ratio1h
+        expr: sum(rate(ukos_ai_abstain_total[1h])) / clamp_min(ukos:ai_generate_rate1h, 1e-9)
+      - record: ukos:ai_abstain_ratio7d
+        expr: sum(rate(ukos_ai_abstain_total[7d])) / clamp_min(sum(rate(ukos_ai_request_duration_seconds_count{kind="generate"}[7d])), 1e-9)
+      - record: ukos:ai_citation_invalid_ratio1h
+        expr: sum(rate(ukos_ai_citation_invalid_total[1h])) / clamp_min(ukos:ai_generate_rate1h, 1e-9)
+      - record: ukos:ai_citation_invalid_ratio7d
+        expr: sum(rate(ukos_ai_citation_invalid_total[7d])) / clamp_min(sum(rate(ukos_ai_request_duration_seconds_count{kind="generate"}[7d])), 1e-9)
+
+      - alert: AiAbstainRateRise
+        expr: ukos:ai_abstain_ratio1h > 0.2 and ukos:ai_abstain_ratio1h > 2 * ukos:ai_abstain_ratio7d and ukos:ai_generate_rate1h > 0.002
+        for: 30m
+        labels: {severity: warning, area: ai_quality}
+        annotations:
+          summary: Abstain rate more than doubled against the 7-day baseline
+          description: "Abstained answers per generate call (1h) is above 20% and over twice the 7d ratio. Check retrieval, recent prompt or model changes, and the eval gate."
+
+      - alert: AiCitationInvalidRateRise
+        expr: ukos:ai_citation_invalid_ratio1h > 0.2 and ukos:ai_citation_invalid_ratio1h > 2 * ukos:ai_citation_invalid_ratio7d and ukos:ai_generate_rate1h > 0.002
+        for: 30m
+        labels: {severity: warning, area: ai_quality}
+        annotations:
+          summary: Invalid-citation rate more than doubled against the 7-day baseline
+          description: "Citations that failed verification per generate call (1h) is above 0.2 and over twice the 7d ratio. Suspect a prompt or model regression (citation padding)."
+
+      - alert: AiCostSpike
+        expr: sum(increase(ukos_ai_cost_micros_total[1h])) > 3 * (sum(increase(ukos_ai_cost_micros_total[7d])) / 168) and sum(increase(ukos_ai_cost_micros_total[1h])) > 1e6
+        for: 15m
+        labels: {severity: warning, area: ai_cost}
+        annotations:
+          summary: Estimated model spend in the last hour is over 3x the 7-day hourly average
+          description: "Hourly estimated cost (micro currency units) exceeds 3x the 7d average and 1 currency unit. Look for a runaway job, a re-index or a prompt that grew."
+
+      - alert: AiProviderErrorRate
+        expr: sum(rate(ukos_provider_errors_total[10m])) / clamp_min(sum(rate(ukos_ai_request_duration_seconds_count[10m])) + sum(rate(ukos_provider_errors_total[10m])), 1e-9) > 0.1 and sum(rate(ukos_provider_errors_total[10m])) > 0.005
+        for: 10m
+        labels: {severity: critical, area: ai_provider}
+        annotations:
+          summary: More than 10% of model calls fail at the provider
+          description: "Provider errors exceed 10% of model calls for 10 minutes. See the provider/code breakdown on the LLM dashboard."
+
+      - alert: AiQuotaBlockSpike
+        expr: sum(increase(ukos_provider_errors_total{code=~"quota.*"}[15m])) > 20 and sum(increase(ukos_provider_errors_total{code=~"quota.*"}[15m])) > 5 * (sum(increase(ukos_provider_errors_total{code=~"quota.*"}[7d])) / 672)
+        for: 5m
+        labels: {severity: warning, area: ai_quota}
+        annotations:
+          summary: Quota blocks spiked against the 7-day baseline
+          description: "More than 20 quota-coded errors in 15 minutes and over 5x the 7d per-15-minute average. Requires callers to record provider errors with a quota* code."
+
+      - alert: AiLatencyP95Regression
+        expr: histogram_quantile(0.95, sum by (le) (rate(ukos_ai_request_duration_seconds_bucket{kind="generate"}[15m]))) > 1.5 * histogram_quantile(0.95, sum by (le) (rate(ukos_ai_request_duration_seconds_bucket{kind="generate"}[15m] offset 1d))) and histogram_quantile(0.95, sum by (le) (rate(ukos_ai_request_duration_seconds_bucket{kind="generate"}[15m]))) > 2 and ukos:ai_generate_rate1h > 0.002
+        for: 20m
+        labels: {severity: warning, area: ai_latency}
+        annotations:
+          summary: Generate p95 latency is 1.5x the same time yesterday and above 2 s
+          description: "Compare with yesterday on the LLM dashboard; check provider status, model load and prompt size."
