@@ -37,6 +37,7 @@ from app.modules.evals.router import router as evals_router
 from app.modules.evals.shadow_router import router as shadow_router
 from app.modules.feedback.router import router as feedback_router
 from app.modules.firewall.abuse_router import router as abuse_router
+from app.modules.firewall.pii.router import router as pii_router
 from app.modules.firewall.router import router as firewall_router
 from app.modules.graph.api import router as graph_router
 from app.modules.graph.router_review import router as graph_review_router
@@ -154,6 +155,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(prompts_router)
     app.include_router(styles_router)
     app.include_router(scan_router)
+    app.include_router(pii_router)
     app.include_router(evals_router)
     app.include_router(shadow_router)
     app.include_router(capture_router)

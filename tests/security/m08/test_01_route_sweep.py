@@ -111,6 +111,12 @@ BODIES: dict[tuple[str, str], Any] = {
         "output": "off",
     },
     ("PUT", "/v1/orgs/{org_id}/workspaces/{workspace_id}/scan-policy"): {"mode": "flag"},
+    # M14.04 PII settings.
+    ("PUT", "/v1/orgs/{org_id}/ai-policy/pii"): {"pii_outbound": "off"},
+    ("PUT", "/v1/orgs/{org_id}/workspaces/{workspace_id}/pii-settings"): {
+        "record_counts": False,
+        "mask_indexed": False,
+    },
     # M14.07 abuse settings and canary documents.
     ("PUT", "/v1/orgs/{org_id}/security/abuse-settings"): {"action": "flag"},
     ("POST", "/v1/orgs/{org_id}/security/canaries"): {
@@ -126,6 +132,7 @@ ORG_ADMIN_WRITES = {
     ("DELETE", "/v1/orgs/{org_id}/members/{user_id}"),
     ("POST", "/v1/orgs/{org_id}/workspaces"),
     ("PUT", "/v1/orgs/{org_id}/ai-policy"),
+    ("PUT", "/v1/orgs/{org_id}/ai-policy/pii"),
     ("PUT", "/v1/orgs/{org_id}/style"),
     ("PUT", "/v1/orgs/{org_id}/security/abuse-settings"),
     ("POST", "/v1/orgs/{org_id}/security/canaries"),

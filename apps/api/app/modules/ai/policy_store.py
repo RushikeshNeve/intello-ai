@@ -72,6 +72,7 @@ def load_stored_policy(session: Session, org_id: uuid.UUID) -> StoredPolicy:
             AiPolicy.pii_restore,
             AiPolicy.pii_secrets,
             AiPolicy.hosted_models_allowed,
+            AiPolicy.provider_zero_retention,
         ).where(AiPolicy.org_id == org_id)
     ).one_or_none()
     if row is None:
@@ -86,6 +87,7 @@ def load_stored_policy(session: Session, org_id: uuid.UUID) -> StoredPolicy:
         pii_outbound=row.pii_outbound,
         pii_restore=bool(row.pii_restore),
         pii_secrets=row.pii_secrets,
+        provider_zero_retention=bool(row.provider_zero_retention),
     )
     return StoredPolicy(policy, row.updated_at, updated_by)
 
@@ -136,6 +138,7 @@ def save_pii_policy(
     pii_outbound: str,
     pii_restore: bool = False,
     pii_secrets: str = "block",
+    provider_zero_retention: bool = True,
     updated_by: uuid.UUID,
 ) -> StoredPolicy:
     """M14.04: set the outbound PII guard on the org's policy row (created local-only if absent)."""
@@ -146,6 +149,7 @@ def save_pii_policy(
         pii_outbound=pii_outbound,
         pii_restore=pii_restore,
         pii_secrets=pii_secrets,
+        provider_zero_retention=provider_zero_retention,
         updated_by=updated_by,
         updated_at=func.now(),
     )
@@ -155,6 +159,7 @@ def save_pii_policy(
             "pii_outbound": stmt.excluded.pii_outbound,
             "pii_restore": stmt.excluded.pii_restore,
             "pii_secrets": stmt.excluded.pii_secrets,
+            "provider_zero_retention": stmt.excluded.provider_zero_retention,
             "updated_by": stmt.excluded.updated_by,
             "updated_at": func.now(),
         },

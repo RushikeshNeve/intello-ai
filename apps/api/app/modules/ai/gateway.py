@@ -15,6 +15,7 @@ from uuid import UUID
 
 import httpx
 
+from app.modules.ai.egress import zero_retention
 from app.modules.ai.embeddings.client import is_local_host
 from app.modules.ai.models.errors import ChatConfigurationError
 from app.modules.ai.models.fake import FakeChatModel, FakeReply
@@ -100,9 +101,15 @@ def get_chat_model(
             raise PolicyDenied("hosted_not_allowed")
         if not s.openai_key():
             raise PolicyDenied("missing_credentials")
+        retention = zero_retention("openai") if policy.provider_zero_retention else None
         try:
             hosted: ChatModel = OpenAIChatModel.from_settings(
-                s, sleeper=sleeper, jitter=jitter, transport=transport
+                s,
+                sleeper=sleeper,
+                jitter=jitter,
+                transport=transport,
+                extra_body=retention.body_params if retention else None,
+                extra_headers=retention.headers if retention else None,
             )
         except ChatConfigurationError:
             raise PolicyDenied("endpoint_not_local") from None

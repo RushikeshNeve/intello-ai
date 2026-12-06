@@ -136,10 +136,13 @@ class OpenAICompatibleChat:
         jitter: Callable[[], float] = random.random,
         clock: Callable[[], float] = time.monotonic,
         transport: httpx.BaseTransport | None = None,
+        extra_body: dict[str, Any] | None = None,
+        extra_headers: dict[str, str] | None = None,
     ) -> None:
         if max_attempts < 1:
             raise ChatConfigurationError("max_attempts must be >= 1")
         self.spec = spec
+        self._extra_body = dict(extra_body or {})  # provider zero-retention flags (M14.04)
         self._url = f"{validate_base_url(base_url, allow_external=allow_external)}/chat/completions"
         self._max_attempts = max_attempts
         self._generation_timeout = generation_timeout_seconds
@@ -149,7 +152,7 @@ class OpenAICompatibleChat:
         self._clock = clock
         self.last_finish_reason: str | None = None
         self.last_cached_tokens: int | None = None  # M11.02: provider prompt-cache hit, if reported
-        headers = {"Accept": "text/event-stream"}
+        headers = {"Accept": "text/event-stream", **(extra_headers or {})}
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
         self._http = httpx.Client(
@@ -209,6 +212,8 @@ class OpenAICompatibleChat:
         }
         if stop:
             payload["stop"] = list(stop)
+        for key, value in self._extra_body.items():
+            payload.setdefault(key, value)
         if self.provider == "openai":  # usage (incl. cached tokens) only arrives when asked for
             payload["stream_options"] = {"include_usage": True}
         self.last_finish_reason = None

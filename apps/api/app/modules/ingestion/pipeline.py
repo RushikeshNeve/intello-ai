@@ -285,8 +285,14 @@ class DefaultPipelineRunner:
         self._alive(ctx, claim)
 
         # 2. chunk --------------------------------------------------------------------
+        mask_pii = self._mask_indexed(ctx, claim)  # M14.04 workspace flag, default off
+
         def compute_chunk() -> bytes:
             doc = art.decode_extracted(extracted.data or b"")
+            if mask_pii:  # originals stay in the upload/extracted artifacts; the index is masked
+                from app.modules.firewall.pii.ingest import mask_document
+
+                doc = mask_document(doc)
             chunks = chunk_document(
                 doc,
                 claim.revision_id,
@@ -305,6 +311,7 @@ class DefaultPipelineRunner:
                 "target_chars": settings.INGEST_CHUNK_TARGET_CHARS,
                 "overlap_chars": settings.INGEST_CHUNK_OVERLAP_CHARS,
                 "max_chunks": settings.INGEST_MAX_CHUNKS,
+                "mask_pii": mask_pii,
             },
             compute_chunk,
         )
@@ -419,6 +426,12 @@ class DefaultPipelineRunner:
         return PipelineResult("succeeded", detail)
 
     # --------------------------------------------------------------------------- helpers
+
+    def _mask_indexed(self, ctx: JobContext, claim: ClaimedJob) -> bool:
+        from app.modules.firewall.pii.ingest import load_workspace_settings
+
+        with ctx.session_factory(claim.org_id) as session:
+            return load_workspace_settings(session, claim.workspace_id).mask_indexed
 
     def _scope(self, ctx: JobContext, claim: ClaimedJob) -> OrgScope:
         with ctx.session_factory(claim.org_id) as session:

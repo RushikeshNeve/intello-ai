@@ -20,6 +20,7 @@ import type { OrgSummary } from "@/features/organizations/api/orgs";
 import type { Workspace } from "@/features/workspaces/api";
 import { StylePanel } from "./style-panel";
 import { FirewallPanel } from "./firewall-panel";
+import { PiiOutboundPanel, PiiWorkspacePanel } from "./pii-panel";
 import { AbusePanel } from "./abuse-panel";
 import { actionError, canAdminWorkspace, formatWhen, isOrgAdmin } from "./permissions";
 import { AI_PROVIDERS, deleteWorkspace, getAiPolicy, getUsage, usageKey, createLimit, deleteLimit, limitsKey, listLimits, LIMIT_KINDS, type LimitKind, type UsageLimit, USAGE_GROUPS, type UsageGroup, PROVIDER_LABEL, policyKey, putAiPolicy, renameWorkspace, type AiPolicy, type AiProvider } from "./api";
@@ -123,6 +124,8 @@ function WorkspaceTab({ org, workspace }: { org: OrgSummary; workspace: Workspac
       </SurfaceCard>
       <StylePanel orgId={org.id} workspaceId={workspace.id} canEdit={canEdit} />
       <FirewallPanel orgId={org.id} canEdit={canEdit} />
+      {isOrgAdmin(org) && <PiiOutboundPanel orgId={org.id} />}
+      <PiiWorkspacePanel orgId={org.id} workspaceId={workspace.id} canEdit={canEdit} />
       {isOrgAdmin(org) && <AbusePanel orgId={org.id} />}
       {canEdit && (
         <SurfaceCard className="grid gap-3 border-danger/40 p-5" data-testid="danger-zone">
