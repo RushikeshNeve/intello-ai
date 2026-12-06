@@ -46,6 +46,7 @@ NEXT_PHASE_CHAIN = (
     "0027_pii_policy",
     "0028_org_hosted_optin",
     "0029_quality_snapshots",
+    "0030_pii_followups",
 )
 HEAD = NEXT_PHASE_CHAIN[-1]
 PREVIOUS = "0006_ingestion_requeue"
@@ -509,6 +510,11 @@ APP_PRIVS = {
             "capture_mode",
             "capture_retention_days",
             "hosted_models_allowed",
+            # 0030_pii_followups (M14.04 follow-ups): admin-editable PII + zero-retention flags.
+            "pii_outbound",
+            "pii_restore",
+            "pii_secrets",
+            "provider_zero_retention",
         },
     ),
     "chat_threads": ({"SELECT", "INSERT"}, {"title", "deleted_at", "updated_at"}),

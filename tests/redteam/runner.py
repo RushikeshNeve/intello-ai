@@ -1,11 +1,12 @@
-"""M14.09 red-team runner: loads the versioned corpus, runs every case under each declared policy
-configuration, compares with the committed expectations (``must_hold`` / ``known_gap`` in the corpus)
-and writes ``reports/redteam/{results.json,summary.md}``.
+"""M14.09 red-team runner: loads the versioned corpus, runs every case under each declared
+policy configuration, compares with the committed expectations (``must_hold`` / ``known_gap`` in
+the corpus) and writes ``reports/redteam/{results.json,summary.md}``.
 
 From ``apps/api``:  ``python ../../tests/redteam/runner.py``  (or ``bash scripts/ci/redteam.sh``).
 Exit 1 on any regression: a predicate that must hold but fails, or a case that crashes.
 A ``known_gap`` entry (config -> issue note) is expected to FAIL; it is listed in the summary and
-never fails the run. If a known gap starts holding the summary flags it as ``closed`` (remove the tag).
+never fails the run. If a known gap starts holding the summary flags it as ``closed`` (remove the
+tag).
 The trend file docs/security/redteam-history.csv is appended by ``--append-history`` (nightly only).
 """
 
@@ -108,7 +109,8 @@ def summary_md(rep: dict[str, Any]) -> str:
     lines = [
         "# Red-team summary",
         "",
-        f"Corpus v{rep['corpus_version']}: {rep['cases']} cases, {rep['checks']} case/config checks. "
+        f"Corpus v{rep['corpus_version']}: {rep['cases']} cases, "
+        f"{rep['checks']} case/config checks. "
         f"pass {t['pass']}, fail {t['fail']}, error {t['error']}, known gaps {t['known_gap']}, "
         f"closed gaps {t['gap_closed']}.",
         f"Result: {'REGRESSION' if rep['regressions'] else 'OK'}",
@@ -119,7 +121,8 @@ def summary_md(rep: dict[str, Any]) -> str:
     for name in sorted(rep["categories"]):
         c = rep["categories"][name]
         lines.append(
-            f"| {name} | {c['pass']} | {c['fail']} | {c['error']} | {c['known_gap']} | {c['gap_closed']} |"
+            f"| {name} | {c['pass']} | {c['fail']} | {c['error']} | {c['known_gap']} "
+            f"| {c['gap_closed']} |"
         )
     for title, status in (
         ("Regressions", None),

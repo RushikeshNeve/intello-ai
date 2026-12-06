@@ -2,8 +2,9 @@
 ``ai_run_captures`` (0020), ``answer_feedback`` (0021), ``firewall_policies`` (0023),
 ``document_findings`` / ``document_scan_policies`` / ``document_scan_releases`` (0024),
 ``security_events`` / ``canary_documents`` / ``abuse_settings`` (0025) and
-``workspace_pii_settings`` (0027). All are keyed by ``org_id = app.current_org_id``; some add a
-user or workspace-admin condition, which the org owner satisfies.
+``workspace_pii_settings`` (0027), ``quality_snapshots`` (0029). All are keyed by
+``org_id = app.current_org_id``; some add a user or workspace-admin condition, which the org owner
+satisfies.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ M13_M14_TABLES: tuple[str, ...] = (
     "canary_documents",
     "abuse_settings",
     "workspace_pii_settings",
+    "quality_snapshots",
 )
 # answer_feedback is API-only (the worker role has no grant on it).
 CASES = [("app", t) for t in M13_M14_TABLES] + [
@@ -63,6 +65,9 @@ def _seed(admin: Engine, c: ChatScope, d: DocScope) -> None:
         "INSERT INTO canary_documents (org_id, document_id) VALUES (:o, :d2)",
         "INSERT INTO abuse_settings (org_id) VALUES (:o)",
         "INSERT INTO workspace_pii_settings (workspace_id, org_id, updated_by) VALUES (:w, :o, :u)",
+        "INSERT INTO quality_snapshots (org_id, day, runs, abstain_rate, citation_invalid_rate,"
+        " mean_latency_ms, tokens_per_answer, retrieval_hits_mean)"
+        " VALUES (:o, current_date, 1, 0, 0, 0, 0, 0)",
     )
     with admin.begin() as conn:
         for sql in statements:

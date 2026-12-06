@@ -399,6 +399,14 @@ def metrics() -> dict[str, Any]:
             _metrics["provider_errors"] = Counter(
                 "ukos_provider_errors_total", "Provider call errors", ["provider", "code"]
             )
+            _metrics["quota_exceeded"] = Counter(
+                "ukos_quota_exceeded_total", "Blocked model calls by quota", ["kind", "period"]
+            )
+            _metrics["firewall_decisions"] = Counter(
+                "ukos_firewall_decisions_total",
+                "AI firewall decisions (codes only)",
+                ["guard", "action"],
+            )
         return _metrics
 
 

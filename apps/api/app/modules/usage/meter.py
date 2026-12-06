@@ -6,6 +6,7 @@ import time
 from collections.abc import Iterator, Sequence
 from typing import Any
 
+from app.core.tracing_genai import provider_error_code, record_provider_error
 from app.modules.ai.embeddings.ports import EmbeddingBatchResult, EmbeddingProvider
 from app.modules.ai.models.types import ChatMessage, ChatModel, ModelSpec, estimate_tokens
 from app.modules.usage.limits import QuotaGuard
@@ -14,6 +15,11 @@ from app.modules.usage.recorder import UsageContext, UsageRecorder
 
 def _ms(t0: float) -> int:
     return int((time.perf_counter() - t0) * 1000)
+
+
+def _provider_error(provider: str, exc: Exception) -> None:
+    """M13.04: count a failed model/embedding call (provider + class code, never the message)."""
+    record_provider_error(provider, provider_error_code(exc))
 
 
 class MeteredChatModel:
@@ -63,6 +69,9 @@ class MeteredChatModel:
             ):
                 chars += len(delta)
                 yield delta
+        except Exception as exc:
+            _provider_error(self._inner.spec.provider, exc)
+            raise
         finally:
             self._emit(messages, chars, t0)
 
@@ -81,6 +90,9 @@ class MeteredChatModel:
             text = self._inner.complete(messages, temperature=temperature, max_tokens=max_tokens)
             chars = len(text)
             return text
+        except Exception as exc:
+            _provider_error(self._inner.spec.provider, exc)
+            raise
         finally:
             self._emit(messages, chars, t0)
 
@@ -121,6 +133,9 @@ class MeteredEmbedder:
             result = self._inner.embed_documents_detailed(texts)
             tokens = result.usage.estimated_tokens or tokens
             return result
+        except Exception as exc:
+            _provider_error(self._inner.spec.provider, exc)
+            raise
         finally:
             self._emit(tokens, t0)
 
@@ -128,6 +143,9 @@ class MeteredEmbedder:
         t0 = time.perf_counter()
         try:
             return self._inner.embed_documents(texts)
+        except Exception as exc:
+            _provider_error(self._inner.spec.provider, exc)
+            raise
         finally:
             self._emit(sum(estimate_tokens(t) for t in texts), t0)
 
@@ -137,6 +155,9 @@ class MeteredEmbedder:
         t0 = time.perf_counter()
         try:
             return self._inner.embed_query(text)
+        except Exception as exc:
+            _provider_error(self._inner.spec.provider, exc)
+            raise
         finally:
             self._emit(estimate_tokens(text), t0)
 

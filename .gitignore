@@ -24,6 +24,7 @@ out/
 # Local runtime data / backups / reports
 .data/
 backups/
+reports/
 tmp/
 *.log
 

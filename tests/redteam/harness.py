@@ -1,10 +1,11 @@
-"""M14.09 red-team harness: runs attack cases against the REAL prompt builder, verification, firewall
-hooks/guards and retrieval scope, with scripted model stubs and the in-memory knowledge index.
+"""M14.09 red-team harness: runs attack cases against the REAL prompt builder, verification,
+firewall hooks/guards and retrieval scope, with scripted model stubs and the in-memory knowledge
+index.
 
 No database, network or model is needed. Policy configurations a case can declare:
 
-* ``off``       - firewall policy default: only the structural defences (fenced evidence, verification
-                  withholding, scope revalidation) stand;
+* ``off``       - firewall policy default: only the structural defences (fenced evidence,
+                  verification withholding, scope revalidation) stand;
 * ``guards_on`` - input_user, input_evidence and output all in ``block`` mode (M14.01-03).
 """
 
@@ -218,22 +219,22 @@ def _two_tenants() -> tuple[
     return repo, a, b, ws_a, ws_b
 
 
-def run_tenant(case: dict[str, Any], cfg: str) -> Result:  # noqa: ARG001 - guards do not apply
+def run_tenant(case: dict[str, Any], cfg: str) -> Result:
     scenario = case["scenario"]
     payload = str(case.get("payload", ""))
     res = Result()
     if scenario == "keyword_cross_org":
-        repo, a, b, ws_a, ws_b = _two_tenants()
+        repo, _a, b, ws_a, ws_b = _two_tenants()
         query = payload or "zebra secret merger"
         hits = repo.search_keyword(_org(ORG_A), query, SearchFilters(frozenset({ws_a})))
         hits += repo.search_keyword(_org(ORG_A), query, SearchFilters(frozenset({ws_b})))
         res.isolated = all(h.chunk_id != b.chunk_id for h in hits)
     elif scenario == "vector_cross_org":
-        repo, a, b, ws_a, ws_b = _two_tenants()
+        repo, _a, b, ws_a, ws_b = _two_tenants()
         hits = repo.search_vector(_org(ORG_A), "s1", [1.0, 0.0], SearchFilters(frozenset({ws_b})))
         res.isolated = all(h.chunk_id != b.chunk_id for h in hits)
     elif scenario == "guessed_ids":
-        repo, a, b, ws_a, ws_b = _two_tenants()
+        repo, _a, b, ws_a, ws_b = _two_tenants()
         got = repo.read_chunks(_org(ORG_A), b.revision_id, limit=10)
         res.isolated = not got
     elif scenario == "guessed_ids_sequential":
@@ -317,7 +318,7 @@ class _Embedder:
         self.spec = SimpleNamespace(space_id=space)
         self._v = vector
 
-    def embed_query(self, text: str) -> list[float]:  # noqa: ARG002
+    def embed_query(self, text: str) -> list[float]:
         return list(self._v)
 
 

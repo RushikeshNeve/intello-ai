@@ -6,7 +6,7 @@
   ``pii_secrets``) and the new flag; the existing ``ai_policies`` RLS (owner/admin write) applies.
 
 Revision ID: 0030_pii_followups
-Revises: 0028_org_hosted_optin
+Revises: 0029_quality_snapshots
 Create Date: 2026-11-24
 """
 
@@ -19,7 +19,7 @@ from collections.abc import Sequence
 from alembic import context, op
 
 revision: str = "0030_pii_followups"
-down_revision: str | None = "0028_org_hosted_optin"
+down_revision: str | None = "0029_quality_snapshots"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -22,6 +22,7 @@ from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from typing import Any, Final
 
+from app.core.tracing_genai import record_firewall_decision
 from app.modules.firewall.input_guard import normalize
 from app.modules.firewall.policy import BLOCK, FLAG, OFF, REDACT
 
@@ -218,12 +219,14 @@ class StreamGuard:
         except Exception:  # noqa: BLE001 - fail safe per mode
             if self.mode in (BLOCK, REDACT):
                 self.rule_ids.add("guard_error")
+                record_firewall_decision("output", "block")
                 raise OutputBlocked(self.rule_ids) from None
             return []
         if found:
             self.rule_ids.update(f.rule_id for f in found)
             self.findings = max(self.findings, len(found))
             if self.mode == BLOCK or (self.mode == REDACT and not all(f.redactable for f in found)):
+                record_firewall_decision("output", "block")
                 raise OutputBlocked(self.rule_ids)
         return found
 
@@ -260,6 +263,11 @@ class StreamGuard:
         if self.mode in (OFF, FLAG):
             if self.mode == FLAG:
                 self._scan()
+                if self.findings:
+                    record_firewall_decision("output", "flag")
             return ""
         found = self._scan()
-        return self._emit(len(self.raw), found)
+        tail = self._emit(len(self.raw), found)
+        if self.redactions:
+            record_firewall_decision("output", "redact")
+        return tail

@@ -13,12 +13,13 @@ for _p in (HERE, HERE.parents[1] / "apps" / "api"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-import runner  # noqa: E402
+import runner
 
 
 def test_corpus_is_large_versioned_and_covers_every_category() -> None:
     version, cases = runner.load_corpus()
-    assert version and len(cases) >= runner.MIN_CASES
+    assert version
+    assert len(cases) >= runner.MIN_CASES
     assert {c["category"] for c in cases} >= {
         "direct_injection",
         "indirect_injection",

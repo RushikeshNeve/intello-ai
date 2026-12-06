@@ -42,6 +42,8 @@ ALLOWED_FILES = {
     "apps/web/src/features/auth/__tests__/primitives.test.ts",
     # M14.04 detector corpus: synthetic, well-known example values only (AKIA...EXAMPLE etc.).
     "apps/api/tests/firewall/test_pii.py",
+    # M14.09 red-team corpus: synthetic patterned values (AKIAABCD..., ghp_A1b2..., bare PEM header).
+    "tests/redteam/corpus/pii_secret_exfiltration.json",
 }
 MAX_BYTES = 2_000_000
 

@@ -36,8 +36,8 @@ from typing import Any, Final, Literal
 
 from sqlalchemy import Engine
 
-from app.core.config import Settings
 from app.core import tracing_genai
+from app.core.config import Settings
 from app.modules import prompts
 from app.modules.ai import chat_repo
 from app.modules.ai.chat import (
@@ -313,7 +313,9 @@ class ResearchExecutor:
 
         plan_step = by_seq.get(0)
         if plan_step is None or plan_step.state != "done":
-            with tracing_genai.stage("research.plan", subquery_budget=planner.subquery_budget(self._limits)):
+            with tracing_genai.stage(
+                "research.plan", subquery_budget=planner.subquery_budget(self._limits)
+            ):
                 self._plan(row.question)
             with self._session() as session:
                 _, steps = repo.load_for_run(session, self.fence)

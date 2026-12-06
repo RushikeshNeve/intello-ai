@@ -35,7 +35,8 @@ CHAT_GRANTS: dict[str, dict[str, Grant]] = {
             True,
             True,
             "allow_external allowed_providers updated_by updated_at"
-            " capture_mode capture_retention_days hosted_models_allowed",  # M13.02, M14.05
+            " capture_mode capture_retention_days hosted_models_allowed"  # M13.02, M14.05
+            " pii_outbound pii_restore pii_secrets provider_zero_retention",  # 0030 (M14.04)
         ),
         "chat_threads": _g(True, True, "title deleted_at updated_at"),
         "chat_messages": _g(True, True),

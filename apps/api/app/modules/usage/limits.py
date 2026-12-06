@@ -169,7 +169,10 @@ class QuotaGuard:
                     burst_per_minute=burst,
                 )
             self.warnings = result.warnings
-        except QuotaExceeded:
+        except QuotaExceeded as exc:
+            from app.core.tracing_genai import record_quota_exceeded
+
+            record_quota_exceeded(exc.kind, exc.period)
             raise
         except Exception as exc:  # noqa: BLE001 - enforcement fails open, never breaks a call
             log.warning("quota check failed type=%s", type(exc).__name__)

@@ -15,6 +15,8 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from app.core import tracing, tracing_genai
+from app.modules.research import planner as research_planner
+from app.modules.research import repo as research_repo
 from app.modules.research import runtime
 from app.modules.research.repo import StepRow
 
@@ -35,9 +37,9 @@ def _run(monkeypatch: pytest.MonkeyPatch, otel: bool) -> InMemorySpanExporter:
     row = SimpleNamespace(
         limits={"timeout_seconds": 60}, usage={}, scope_snapshot={}, question=CANARY
     )
-    monkeypatch.setattr(runtime.repo, "load_for_run", lambda s, f: (row, steps))
-    monkeypatch.setattr(runtime.repo, "update_step", lambda *a, **k: None)
-    monkeypatch.setattr(runtime.planner, "subquery_budget", lambda limits: 1)
+    monkeypatch.setattr(research_repo, "load_for_run", lambda s, f: (row, steps))
+    monkeypatch.setattr(research_repo, "update_step", lambda *a, **k: None)
+    monkeypatch.setattr(research_planner, "subquery_budget", lambda limits: 1)
     ex: Any = runtime.ResearchExecutor.__new__(runtime.ResearchExecutor)
     ex.fence = None
     ex._check = lambda: None

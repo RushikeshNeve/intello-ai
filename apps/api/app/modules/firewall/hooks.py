@@ -13,6 +13,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.core.tracing_genai import record_firewall_decision
 from app.modules.firewall import policy as fw
 from app.modules.firewall.input_guard import screen_evidence, screen_user
 from app.modules.firewall.output_guard import Context, StreamGuard, canary_for, scaffold_line
@@ -37,6 +38,7 @@ def check_user(policy: fw.FirewallPolicy, question: str, meta: dict[str, Any]) -
     d = screen_user(question, policy.input_user, policy.threshold)
     if d.hit:
         meta["input_user"] = {"mode": policy.input_user, "hit": 1, "rules": list(d.rule_ids)}
+        record_firewall_decision("input_user", policy.input_user)
     return d.hit and policy.input_user == fw.BLOCK
 
 
@@ -52,6 +54,7 @@ def filter_evidence(
             "flagged": s.flagged,
             "rules": list(s.rule_ids),
         }
+        record_firewall_decision("input_evidence", policy.input_evidence)
     return s.kept
 
 

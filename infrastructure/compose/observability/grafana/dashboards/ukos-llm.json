@@ -312,7 +312,7 @@
   {
    "id": 11,
    "type": "timeseries",
-   "title": "Quota blocks per second (provider errors with a quota code)",
+   "title": "Quota blocks per second",
    "datasource": {
     "type": "prometheus",
     "uid": "ukos-prom"
@@ -332,8 +332,8 @@
    "targets": [
     {
      "refId": "A",
-     "legendFormat": "{{provider}} {{code}}",
-     "expr": "sum by (provider, code) (rate(ukos_provider_errors_total{code=~\"quota.*\"}[5m]))"
+     "legendFormat": "{{kind}} {{period}}",
+     "expr": "sum by (kind, period) (rate(ukos_quota_exceeded_total[5m]))"
     }
    ]
   },
@@ -362,6 +362,34 @@
      "refId": "A",
      "legendFormat": "{{queue}}",
      "expr": "max by (queue) (ukos_queue_depth)"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "type": "timeseries",
+   "title": "AI firewall decisions per second",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ukos-prom"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 48
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ops"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "legendFormat": "{{guard}} {{action}}",
+     "expr": "sum by (guard, action) (rate(ukos_firewall_decisions_total[5m]))"
     }
    ]
   }

@@ -56,11 +56,15 @@ def test_mask_indexed_masks_chunks_and_citation_text(
     flags = {"record_counts": False, "mask_indexed": True}
     res = world.api.put(world.path("/pii-settings"), world.t.owner, flags)
     assert res.status == 200, res.body
-    doc, _claim, result = pipe.ingest(CLEAN + f"\n\nContact {PII_EMAIL} for details.")
+    # The PII sits at the start so it is inside the (truncated) search snippet; other tests in
+    # this module index CLEAN too, so search a word only this document has and keep its results.
+    doc, _claim, result = pipe.ingest(f"Contact {PII_EMAIL} quokkamask.\n\n" + CLEAN)
     assert result.detail == "published"
-    rig.wait_searchable(rig.org_scope(world.org_id), world.ws, KEYWORD)
-    found = search(world, world.t.owner, query=KEYWORD, mode="keyword")
-    texts = " ".join(s["text"] for r in found.body["results"] for s in r["snippets"])
+    rig.wait_searchable(rig.org_scope(world.org_id), world.ws, "quokkamask")
+    found = search(world, world.t.owner, query="quokkamask", mode="keyword")
+    mine = [r for r in found.body["results"] if r["document_id"] == str(doc.id)]
+    assert mine, found.body
+    texts = " ".join(s["text"] for r in mine for s in r["snippets"])
     assert PII_EMAIL not in texts
     assert "[EMAIL_1]" in texts
     assert str(doc.id) not in _doc_ids(world, "jane.doe.private")  # raw value does not match

@@ -181,6 +181,7 @@ def test_worker_reachable_relations_are_exactly_the_documented_set(
         "canary_documents",
         "abuse_settings",
         "workspace_pii_settings",
+        "quality_snapshots",  # M13.05 (0029); exact rules: test_20_m13_m14_tables.py
     }
     with admin_engine.connect() as conn:
         reachable = set(

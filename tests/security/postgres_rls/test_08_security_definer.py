@@ -49,7 +49,8 @@ M07_WORKER_DEFINERS = ["memory_sweep", "research_claim_session", "research_reap_
 # Migration 0015b: the embedding-cache eviction sweep lists orgs with cache rows (worker only).
 M11_WORKER_DEFINERS = ["embedding_cache_orgs"]
 # Migration 0020 (M13.02): expired-capture sweep across orgs (worker only).
-M13_WORKER_DEFINERS = ["ai_run_captures_sweep"]
+# Migration 0029 (M13.05): drift job lists active orgs and aggregates per-org day stats.
+M13_WORKER_DEFINERS = ["ai_run_captures_sweep", "quality_active_orgs", "quality_day_stats"]
 APP_DEFINERS = [
     "ingest_requeue_job",
     "chat_cancel_run",

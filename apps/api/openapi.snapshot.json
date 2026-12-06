@@ -3455,6 +3455,87 @@
         "title": "OrgUpdate",
         "type": "object"
       },
+      "OutboundIn": {
+        "additionalProperties": false,
+        "properties": {
+          "pii_outbound": {
+            "enum": [
+              "off",
+              "redact",
+              "block"
+            ],
+            "title": "Pii Outbound",
+            "type": "string"
+          },
+          "pii_restore": {
+            "default": false,
+            "title": "Pii Restore",
+            "type": "boolean"
+          },
+          "pii_secrets": {
+            "default": "block",
+            "enum": [
+              "block",
+              "redact"
+            ],
+            "title": "Pii Secrets",
+            "type": "string"
+          },
+          "provider_zero_retention": {
+            "default": true,
+            "title": "Provider Zero Retention",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pii_outbound"
+        ],
+        "title": "OutboundIn",
+        "type": "object"
+      },
+      "OutboundOut": {
+        "additionalProperties": false,
+        "properties": {
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "pii_outbound": {
+            "enum": [
+              "off",
+              "redact",
+              "block"
+            ],
+            "title": "Pii Outbound",
+            "type": "string"
+          },
+          "pii_restore": {
+            "default": false,
+            "title": "Pii Restore",
+            "type": "boolean"
+          },
+          "pii_secrets": {
+            "default": "block",
+            "enum": [
+              "block",
+              "redact"
+            ],
+            "title": "Pii Secrets",
+            "type": "string"
+          },
+          "provider_zero_retention": {
+            "default": true,
+            "title": "Provider Zero Retention",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pii_outbound",
+          "is_default"
+        ],
+        "title": "OutboundOut",
+        "type": "object"
+      },
       "Overview": {
         "properties": {
           "documents": {
@@ -6346,6 +6427,25 @@
         "title": "WorkspaceCreate",
         "type": "object"
       },
+      "WorkspaceIn": {
+        "additionalProperties": false,
+        "properties": {
+          "mask_indexed": {
+            "title": "Mask Indexed",
+            "type": "boolean"
+          },
+          "record_counts": {
+            "title": "Record Counts",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "record_counts",
+          "mask_indexed"
+        ],
+        "title": "WorkspaceIn",
+        "type": "object"
+      },
       "WorkspaceMember": {
         "properties": {
           "display_name": {
@@ -7677,6 +7777,100 @@
         "summary": "Put Ai Policy",
         "tags": [
           "ai-policy"
+        ]
+      }
+    },
+    "/v1/orgs/{org_id}/ai-policy/pii": {
+      "get": {
+        "operationId": "get_outbound_v1_orgs__org_id__ai_policy_pii_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboundOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Outbound",
+        "tags": [
+          "pii"
+        ]
+      },
+      "put": {
+        "operationId": "put_outbound_v1_orgs__org_id__ai_policy_pii_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboundIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboundOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Outbound",
+        "tags": [
+          "pii"
         ]
       }
     },
@@ -14230,6 +14424,120 @@
         "summary": "Get Overview",
         "tags": [
           "workspaces"
+        ]
+      }
+    },
+    "/v1/orgs/{org_id}/workspaces/{workspace_id}/pii-settings": {
+      "get": {
+        "operationId": "get_workspace_v1_orgs__org_id__workspaces__workspace_id__pii_settings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceIn"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Workspace",
+        "tags": [
+          "pii"
+        ]
+      },
+      "put": {
+        "operationId": "put_workspace_v1_orgs__org_id__workspaces__workspace_id__pii_settings_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceIn"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Workspace",
+        "tags": [
+          "pii"
         ]
       }
     },

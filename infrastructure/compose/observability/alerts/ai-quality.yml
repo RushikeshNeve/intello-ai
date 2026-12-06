@@ -47,12 +47,12 @@ groups:
           description: "Provider errors exceed 10% of model calls for 10 minutes. See the provider/code breakdown on the LLM dashboard."
 
       - alert: AiQuotaBlockSpike
-        expr: sum(increase(ukos_provider_errors_total{code=~"quota.*"}[15m])) > 20 and sum(increase(ukos_provider_errors_total{code=~"quota.*"}[15m])) > 5 * (sum(increase(ukos_provider_errors_total{code=~"quota.*"}[7d])) / 672)
+        expr: sum(increase(ukos_quota_exceeded_total[15m])) > 20 and sum(increase(ukos_quota_exceeded_total[15m])) > 5 * (sum(increase(ukos_quota_exceeded_total[7d])) / 672)
         for: 5m
         labels: {severity: warning, area: ai_quota}
         annotations:
           summary: Quota blocks spiked against the 7-day baseline
-          description: "More than 20 quota-coded errors in 15 minutes and over 5x the 7d per-15-minute average. Requires callers to record provider errors with a quota* code."
+          description: "More than 20 quota-blocked model calls in 15 minutes and over 5x the 7d per-15-minute average (ukos_quota_exceeded_total by kind/period)."
 
       - alert: AiLatencyP95Regression
         expr: histogram_quantile(0.95, sum by (le) (rate(ukos_ai_request_duration_seconds_bucket{kind="generate"}[15m]))) > 1.5 * histogram_quantile(0.95, sum by (le) (rate(ukos_ai_request_duration_seconds_bucket{kind="generate"}[15m] offset 1d))) and histogram_quantile(0.95, sum by (le) (rate(ukos_ai_request_duration_seconds_bucket{kind="generate"}[15m]))) > 2 and ukos:ai_generate_rate1h > 0.002

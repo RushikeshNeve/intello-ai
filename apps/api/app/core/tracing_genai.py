@@ -182,3 +182,33 @@ def record_citation_invalid(count: int = 1) -> None:
 def record_provider_error(provider: str, code: str) -> None:
     with contextlib.suppress(Exception):
         tracing.metrics()["provider_errors"].labels(_label(provider), _label(code)).inc()
+
+
+def provider_error_code(exc: BaseException) -> str:
+    """Low-cardinality code for a model/embedding error (class family + HTTP status only)."""
+    status = getattr(exc, "status_code", None)
+    if isinstance(status, int) and 100 <= status <= 599:
+        return f"http_{status}"
+    name = type(exc).__name__
+    for suffix, code in (
+        ("Unavailable", "unavailable"),
+        ("Interrupted", "interrupted"),
+        ("ConfigurationError", "configuration"),
+        ("Mismatch", "invalid_response"),
+        ("ResponseInvalid", "invalid_response"),
+        ("InputInvalid", "invalid_input"),
+    ):
+        if name.endswith(suffix):
+            return code
+    return "other"
+
+
+def record_quota_exceeded(kind: str, period: str) -> None:
+    with contextlib.suppress(Exception):
+        tracing.metrics()["quota_exceeded"].labels(_label(kind), _label(period)).inc()
+
+
+def record_firewall_decision(guard: str, action: str) -> None:
+    """``guard`` input/output/scan; ``action`` allow/flag/strip/redact/block (codes only)."""
+    with contextlib.suppress(Exception):
+        tracing.metrics()["firewall_decisions"].labels(_label(guard), _label(action)).inc()
