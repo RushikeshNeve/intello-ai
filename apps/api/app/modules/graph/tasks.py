@@ -25,6 +25,7 @@ from app.core.config import Settings
 from app.modules import prompts
 from app.modules.ai.models.policy import PolicyDenied
 from app.modules.ai.models.types import ChatModel
+from app.modules.firewall import hooks as firewall_hooks
 from app.modules.graph.claims import build_claims
 from app.modules.graph.extract import EXTRACTOR_VERSION, SourceChunk, extract_chunks
 from app.modules.graph.ontology import ENTITY_ACTIVE
@@ -51,6 +52,9 @@ class GraphOutcome:
     entities: int = 0
     claims: int = 0
     verified: int = 0
+    rejected: int = 0  # structurally invalid items (RT-003), counts only
+    guard_dropped: int = 0
+    guard_flagged: int = 0
 
 
 def _fence(
@@ -114,6 +118,8 @@ def extract_revision(
         else f"{EXTRACTOR_VERSION}+p{prompt.sha256[:12]}"
     )
     tracing_genai.set_prompt(prompt.version_id, prompt.sha256)
+    # No user context in the worker: the org policy is read like the chat worker does (fail-safe off).
+    fw_policy = firewall_hooks.load_policy(lambda: sessions(org_id), org_id)
     with tracing_genai.stage("graph.extract", chunks=len(chunks)):
         extraction = extract_chunks(
             model,
@@ -121,6 +127,8 @@ def extract_revision(
             batch_size=settings.GRAPH_EXTRACT_BATCH_CHUNKS,
             max_entities_per_chunk=settings.GRAPH_MAX_ENTITIES_PER_CHUNK,
             instruction=prompt.body,
+            input_evidence=fw_policy.input_evidence,
+            threshold=fw_policy.threshold,
         )
 
     with sessions(org_id) as session:
@@ -163,7 +171,15 @@ def extract_revision(
     if not still:  # superseded/deleted while writing: leave nothing behind
         repo.delete_graph_revision(scope, revision_id)
         return GraphOutcome("stale")
-    return GraphOutcome("built", len(resolved.entities), len(built.claims), built.verified)
+    return GraphOutcome(
+        "built",
+        len(resolved.entities),
+        len(built.claims),
+        built.verified,
+        extraction.rejected,
+        extraction.guard_dropped,
+        extraction.guard_flagged,
+    )
 
 
 # ------------------------------------------------------------------------- default wiring
@@ -214,5 +230,11 @@ def run_default(org_id: str, document_id: str, revision_id: str) -> str:
         )
     finally:
         repo.close()
-    logger.info("graph.extract_revision %s", outcome.status)
+    logger.info(
+        "graph.extract_revision %s rejected=%d guard_dropped=%d guard_flagged=%d",
+        outcome.status,
+        outcome.rejected,
+        outcome.guard_dropped,
+        outcome.guard_flagged,
+    )
     return outcome.status

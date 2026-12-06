@@ -52,3 +52,12 @@ With `input_evidence=block`, the eval harness (`tests/evaluation/firewall_adapte
 - `mask_indexed` runs in the chunk stage (`pii.ingest.mask_document`, before chunking so no value straddles a window): chunks, embeddings, index, citations and the evidence viewer hold masked text (`[EMAIL_1]`); the upload and `extracted` artifact keep the original. Consequences: searching the raw value finds nothing; `char_start/end` refer to the masked stream (page/line locators unchanged); only documents indexed after the change are affected (re-index); the chunk stage cache key includes the flag.
 - `StreamGuard` (redact) detects PII on the whole accumulated text and holds back an unfinished match, so a value split over 2-3 chunks is redacted (`[TYPE_n]`, stable per stream). Limit: a value that outgrows the 96-char hold-back before it matches is not caught. Block mode still blocks on secrets only, not PII.
 - `provider_zero_retention` (default true): `get_chat_model` sends `PROVIDER_RETENTION[provider]` body params/headers (OpenAI `store: false`); unknown providers have no entry and send nothing ('verify').
+
+## RT-003
+
+- Graph extraction: `extract_chunks(..., input_evidence, threshold)` runs `screen_evidence` before prompts are built (block drops the chunk, flag counts it). `tasks.extract_revision` reads the org policy via `firewall.hooks.load_policy` (fail-safe off).
+- Always on: `firewall/structural.py::is_unsafe_text` rejects strings that are too long, hold invisible/control Unicode, markup/fence tokens, URLs or instruction-like text (input-guard rules, threshold 0.5).
+- Graph: entity names, relation subject/object/object_text pass it; rejects counted in `Extraction.rejected`; at most 50 relations per chunk; claims must cite an input chunk (existing `_chunk_ref`).
+- Counts only (never text): `GraphOutcome.rejected/guard_dropped/guard_flagged`, logged by `run_default`.
+- Memory `suggest` rejects an unsafe statement with 422 `unsafe_statement`; research planner drops unsafe sub-queries (plan falls back as before when none remain).
+- Red team: graph-09 (instruction text in a name) must hold in both configs; graph-10 (clean name from hostile chunk) must hold with guards on, known gap with guard off.

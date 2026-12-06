@@ -32,6 +32,6 @@ asks for the tag to be removed. Current gaps:
 
 - RT-001: answers are not scrubbed of attacker URLs, markdown images or active HTML/CSV formulas inside a cited sentence
   (the web UI shows plain text; markdown/CSV exports are unsanitised). Neither the guards nor verification catch it.
-- RT-003: graph extraction is not wired to the evidence guard; a schema-valid entity from a hostile chunk is indexed.
+- RT-003 (closed, residual): graph extraction now applies the org `input_evidence` policy and always-on structural validation. With the guard off, a clean-looking name from a hostile chunk is still indexed (case graph-10, `off` only).
 - RT-004: the input guard does not flag several phrasings (soft overrides, short base64/hex/rot13/leet, Spanish, French,
   German, Chinese, Russian, Arabic, Japanese, Hindi, some tool/browse requests). The structural and output defences still hold.
