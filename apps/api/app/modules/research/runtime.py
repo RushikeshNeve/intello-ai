@@ -564,6 +564,7 @@ class ResearchExecutor:
             )
             self._usage["model_calls"] += 1
             self._check()
+            text = firewall_hooks.sanitize(self.claim.org_id, text)  # RT-001, always on
             verification = verify(
                 text,
                 bundle.citation_map,

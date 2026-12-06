@@ -110,6 +110,9 @@ class Settings(BaseSettings):
     AI_EXTERNAL_PROVIDERS_ENABLED: bool = False
     # Egress allowlist (M14.05): comma separated host patterns; empty = allow all (dev, warns).
     EGRESS_ALLOWED_HOSTS: str = ""
+    # RT-001: hosts whose links stay live in answers/exports (comma separated host / *.suffix);
+    # empty = every external link is shown as inert defanged text.
+    ANSWER_LINK_ALLOWED_HOSTS: str = ""
     OPENAI_API_KEY: SecretStr | None = None
     OPENAI_CHAT_MODEL: str = Field(default="gpt-4o-mini", min_length=1, max_length=200)
 

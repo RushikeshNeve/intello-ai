@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { clearSessionCookie, sessionCookieName } from "@/features/auth/cookies";
 import { defaultAuthDeps, loadSession } from "@/features/auth/session";
+import { imageCsp } from "@/lib/csp";
 
 /**
  * Gate for protected pages. Unauthenticated (or revoked) sessions get a real 307 to the login route
@@ -11,7 +12,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const deps = defaultAuthDeps();
   const cookieValue = request.cookies.get(sessionCookieName(deps.config))?.value;
   const record = await loadSession(deps, cookieValue);
-  if (record) return NextResponse.next();
+  if (record) {
+    const res = NextResponse.next();
+    res.headers.set("content-security-policy", imageCsp()); // RT-001: no image can beacon out
+    return res;
+  }
 
   // A router prefetch must not start a login (it would overwrite an in-flight login transaction).
   if (request.headers.has("next-router-prefetch")) {

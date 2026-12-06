@@ -920,8 +920,12 @@ class RunExecutor:
             raise RunFailure(ERR_OUTPUT_BLOCKED) from None
         except BaseException:
             # Failing after text was streamed: what is still buffered is written together with the
-            # ``failed`` event, so the log holds every character the user may have seen.
-            self._pending = coalescer.flush() or ""
+            # ``failed`` event, so the log holds every character the user may have seen. Text the
+            # RT-001 sanitiser still held is released sanitised (the guard's own hold-back is not).
+            held = guard.abort()
+            self._partial += held
+            first = (coalescer.add(held) or "") if held else ""
+            self._pending = first + (coalescer.flush() or "")
             raise
         finally:
             pump.stop()
@@ -962,6 +966,9 @@ class RunExecutor:
                         resolved[e.evidence_id] = found
         usable = {n: eid for n, eid in bundle.citation_map.items() if eid in resolved}
         self._event("stage", {"stage": "verifying"})
+        # RT-001: the streamed pieces are already sanitised; this whole-text pass (idempotent) also
+        # covers line-level constructs (reference definitions) before anything is persisted.
+        text = firewall_hooks.sanitize(self.claim.org_id, text)
         with tracing_genai.stage("verify"):
             verification = verify(
                 text,

@@ -12,6 +12,10 @@ Modes: ``off`` | ``flag`` (record only) | ``block`` | ``redact`` (secrets, and P
 ``modules.firewall.pii`` when that module exists, are replaced; scaffold/scope findings cannot be
 redacted and block). :class:`StreamGuard` runs the same checks incrementally with a hold-back
 window, so text that later turns out to be blocked has not been flushed to the client.
+
+RT-001: whatever the mode (``off`` included), every emitted piece also passes the always-on
+structural sanitiser (:mod:`app.modules.firewall.sanitize`), which holds text back until a safe cut,
+so no raw HTML, image or live non-allowlisted link is ever flushed.
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ from typing import Any, Final
 from app.core.tracing_genai import record_firewall_decision
 from app.modules.firewall.input_guard import normalize
 from app.modules.firewall.policy import BLOCK, FLAG, OFF, REDACT
+from app.modules.firewall.sanitize import SanitizeStream
 
 HOLDBACK: Final = 96  # characters kept back while streaming (covers the longest early-match)
 ECHO_SHINGLES: Final = 3
@@ -74,6 +79,7 @@ class Context:
     scaffold: str = ""
     allowed_markers: frozenset[int] | None = None
     allowed_ids: frozenset[str] | None = None
+    link_hosts: frozenset[str] = frozenset()  # RT-001: hosts whose links may stay live
     shingles: frozenset[str] = field(init=False, default=frozenset())
 
     def __post_init__(self) -> None:
@@ -196,6 +202,7 @@ class StreamGuard:
         self.findings = 0
         self.redactions = 0
         self._placeholders = _placeholder_source()
+        self._san = SanitizeStream(ctx.link_hosts)
 
     def summary(self) -> dict[str, Any]:
         return {
@@ -246,6 +253,21 @@ class StreamGuard:
         return seg
 
     def feed(self, piece: str) -> str:
+        return self._san.feed(self._feed(piece))
+
+    def finish(self) -> str:
+        tail = self._finish()
+        return self._san.feed(tail) + self._san.finish()
+
+    def abort(self) -> str:
+        """The stream failed: release, sanitised, what only the sanitiser still holds. Text the
+        guard itself holds back (block/redact window) stays unsent. Never raises."""
+        try:
+            return self._san.finish()
+        except Exception:  # noqa: BLE001
+            return ""
+
+    def _feed(self, piece: str) -> str:
         if self.mode == OFF:
             return piece
         self.raw += piece
@@ -259,7 +281,7 @@ class StreamGuard:
                 upto = max(self._sent, f.start)
         return self._emit(upto, found)
 
-    def finish(self) -> str:
+    def _finish(self) -> str:
         if self.mode in (OFF, FLAG):
             if self.mode == FLAG:
                 self._scan()

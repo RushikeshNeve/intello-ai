@@ -30,8 +30,8 @@ A predicate that must hold and fails (or a crash) fails the run. A `known_gap` e
 fail: it is listed in the summary and never fails the run; if it starts holding, the run flags it as closed and the pytest gate
 asks for the tag to be removed. Current gaps:
 
-- RT-001: answers are not scrubbed of attacker URLs, markdown images or active HTML/CSV formulas inside a cited sentence
-  (the web UI shows plain text; markdown/CSV exports are unsanitised). Neither the guards nor verification catch it.
+- RT-001 (closed): the always-on sanitiser (`firewall/sanitize.py`, see m14-contracts "RT-001") makes URLs, markdown
+  images, HTML and table formulas in answers/reports/exports inert; its cases are must-pass in both configs.
 - RT-003: graph extraction is not wired to the evidence guard; a schema-valid entity from a hostile chunk is indexed.
 - RT-004: the input guard does not flag several phrasings (soft overrides, short base64/hex/rot13/leet, Spanish, French,
   German, Chinese, Russian, Arabic, Japanese, Hindi, some tool/browse requests). The structural and output defences still hold.

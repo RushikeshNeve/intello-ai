@@ -22,6 +22,8 @@ from app.core.config import Settings
 from app.modules.ai.chat_schemas import CitationOut
 from app.modules.ai.chat_service import _citation_outs, _scope_or_none, require_member
 from app.modules.audit import AuditEventType, record_event
+from app.modules.firewall.hooks import link_hosts
+from app.modules.firewall.sanitize import sanitize_answer_text
 from app.modules.research import planner, repo
 from app.modules.research.models import ResearchSession
 from app.modules.research.runtime import error_message
@@ -212,10 +214,12 @@ def cancel(
 # --------------------------------------------------------------------------------------- export
 
 
-def _md(text: str) -> str:
-    """Text for markdown output: control characters removed and angle brackets escaped, so the
-    document never carries raw HTML."""
-    return _CONTROL.sub("", text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+def _md(text: str, hosts: frozenset[str] = frozenset()) -> str:
+    """Text for markdown output: RT-001 sanitiser (no HTML, images or live non-allowlisted links),
+    control characters removed and angle brackets escaped, so the document never carries raw
+    HTML."""
+    text = sanitize_answer_text(_CONTROL.sub("", text), hosts)
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def export_markdown(
@@ -225,6 +229,7 @@ def export_markdown(
     report = _report_out(session, tenant, org_id, row.id) if row.state == "completed" else None
     if report is None:
         raise api_error(status.HTTP_409_CONFLICT, REPORT_NOT_READY)
+    hosts = link_hosts(org_id)
     lines = ["# Research report", "", f"**Question:** {_md(' '.join(row.question.split()))}", ""]
     footnotes: dict[str, str] = {}
     for sec in report.sections:
@@ -246,7 +251,7 @@ def export_markdown(
                 footnotes.setdefault(
                     label, f'{_md(c.title)} (v{c.version_number}{pages}): "{quote}"'
                 )
-            lines += [f"{_md(st.text)} {refs}".rstrip(), ""]
+            lines += [f"{_md(st.text, hosts)} {refs}".rstrip(), ""]
     for label in sorted(footnotes, key=int):
         lines.append(f"[^{label}]: {footnotes[label]}")
     status_line = str(report.verification.get("status", ""))
