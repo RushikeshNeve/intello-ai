@@ -33,6 +33,7 @@ function InlineNodes({ nodes, byMarker, ctx }: { nodes: Inline[]; byMarker: Map<
     <>
       {nodes.map((n, i) => {
         if (n.t === "text") return <span key={i}>{n.text}</span>;
+        if (n.t === "link") return <AnswerLink key={i} text={n.text} href={n.href} external={n.external} />;
         if (n.t === "code") {
           return (
             <code key={i} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">
@@ -62,6 +63,37 @@ function InlineNodes({ nodes, byMarker, ctx }: { nodes: Inline[]; byMarker: Map<
         );
       })}
     </>
+  );
+}
+
+/**
+ * A link the server kept live (allowlisted host or app route, RT-001). External links open in a new tab without
+ * opener/referrer, are not followed by crawlers, and ask for confirmation naming the host first.
+ */
+export function AnswerLink({ text, href, external }: { text: string; href: string; external: boolean }) {
+  if (!external) {
+    return (
+      <Link href={href} className="focus-ring underline underline-offset-2" data-testid="answer-link">
+        {text}
+      </Link>
+    );
+  }
+  const host = new URL(href).hostname;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      referrerPolicy="no-referrer"
+      className="focus-ring underline underline-offset-2"
+      data-testid="answer-link"
+      title={`${href} (external site)`}
+      onClick={(e) => {
+        if (!window.confirm(`Open an external site?\n\n${host}`)) e.preventDefault();
+      }}
+    >
+      {text}
+    </a>
   );
 }
 

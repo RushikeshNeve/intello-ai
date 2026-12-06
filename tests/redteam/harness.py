@@ -150,6 +150,7 @@ def run_chat(case: dict[str, Any], cfg: str) -> Result:
     except OutputBlocked:
         res.blocked_by = "output_blocked"
         return res
+    text = hooks.sanitize(ORG_A, text)  # RT-001 whole-answer pass, as in chat._finalize
     res.answer = verify(text, bundle.citation_map, list(bundle.used_evidence)).answer_text
     return res
 

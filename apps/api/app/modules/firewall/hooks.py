@@ -17,6 +17,7 @@ from app.core.tracing_genai import record_firewall_decision
 from app.modules.firewall import policy as fw
 from app.modules.firewall.input_guard import screen_evidence, screen_user
 from app.modules.firewall.output_guard import Context, StreamGuard, canary_for, scaffold_line
+from app.modules.firewall.sanitize import sanitize_answer_text
 
 log = logging.getLogger("ukos.firewall")
 
@@ -66,6 +67,24 @@ def with_canary(policy: fw.FirewallPolicy, org_id: uuid.UUID, system_prompt: str
     )
 
 
+def link_hosts(org_id: uuid.UUID) -> frozenset[str]:
+    """RT-001: hosts whose links may stay live in answers/reports. Today the deployment-wide
+    ``ANSWER_LINK_ALLOWED_HOSTS`` (comma separated ``host`` / ``*.suffix``); this is the seam for a
+    per-org list. Empty (default) = no external link is ever live. Never raises."""
+    try:
+        from app.core.config import get_settings
+
+        raw = str(getattr(get_settings(), "ANSWER_LINK_ALLOWED_HOSTS", "") or "")
+    except Exception:  # noqa: BLE001
+        return frozenset()
+    return frozenset(h.strip().lower() for h in raw.split(",") if h.strip())
+
+
+def sanitize(org_id: uuid.UUID, text: str) -> str:
+    """RT-001 final pass on a whole answer before verification/persistence (always on)."""
+    return sanitize_answer_text(text, link_hosts(org_id))
+
+
 def output_guard(
     policy: fw.FirewallPolicy, org_id: uuid.UUID, scaffold: str, bundle: Any
 ) -> StreamGuard:
@@ -78,5 +97,6 @@ def output_guard(
             for e in bundle.used_evidence
             for v in (e.chunk_id, e.document_id, e.version_id)
         ),
+        link_hosts=link_hosts(org_id),
     )
     return StreamGuard(policy.output, ctx)
