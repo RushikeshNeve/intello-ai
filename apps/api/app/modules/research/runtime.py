@@ -37,6 +37,7 @@ from typing import Any, Final, Literal
 from sqlalchemy import Engine
 
 from app.core.config import Settings
+from app.core import tracing_genai
 from app.modules import prompts
 from app.modules.ai import chat_repo
 from app.modules.ai.chat import (
@@ -201,6 +202,10 @@ def _evidence_json(n: int, e: Any) -> dict[str, Any]:
 # --------------------------------------------------------------------------------- the executor
 
 
+def _span_kind(kind: str) -> str:
+    return {"search": "retrieve", "synthesize": "synthesize"}.get(kind, "report")
+
+
 class ResearchExecutor:
     def __init__(
         self,
@@ -308,7 +313,8 @@ class ResearchExecutor:
 
         plan_step = by_seq.get(0)
         if plan_step is None or plan_step.state != "done":
-            self._plan(row.question)
+            with tracing_genai.stage("research.plan", subquery_budget=planner.subquery_budget(self._limits)):
+                self._plan(row.question)
             with self._session() as session:
                 _, steps = repo.load_for_run(session, self.fence)
             by_seq = {s.seq: s for s in steps}
@@ -322,12 +328,13 @@ class ResearchExecutor:
             self._current_seq = step.seq
             with self._session() as session:
                 repo.update_step(session, self.fence, seq=step.seq, state="running")
-            if step.kind == "search":
-                self._search(step)
-            elif step.kind == "synthesize":
-                self._synthesize(step, by_seq)
-            else:
-                return self._report(step, by_seq)
+            with tracing_genai.stage(f"research.{_span_kind(step.kind)}", seq=step.seq):
+                if step.kind == "search":
+                    self._search(step)
+                elif step.kind == "synthesize":
+                    self._synthesize(step, by_seq)
+                else:
+                    return self._report(step, by_seq)
             by_seq[step.seq] = StepRow(step.seq, step.kind, step.query, "done", {})
         raise RunFailure("internal_error")  # a plan without a report step cannot happen
 
@@ -385,6 +392,7 @@ class ResearchExecutor:
     def _resolve_prompt(self, kind: str) -> prompts.Resolved:
         with self._session() as session:
             resolved = prompts.resolve(kind, self.claim.org_id, session)
+        tracing_genai.set_prompt(resolved.version_id, resolved.sha256)
         self._usage["prompts"][kind] = {
             "id": None if resolved.version_id is None else str(resolved.version_id),
             "sha256": resolved.sha256,

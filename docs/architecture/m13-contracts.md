@@ -22,3 +22,7 @@
 - Migration `0029_quality_snapshots` (chains on 0028): `quality_snapshots(org_id, day, runs, 5 numeric metrics)` FORCE RLS; definer fns `quality_active_orgs(since)` and `quality_day_stats(org, from, to)` (the worker has no user context, so chat RLS would hide answers); `security_events.kind` gains `quality_drift`.
 - `modules/observability/drift.py`: `run_daily(engine)` is called from the dispatcher maintenance tick, off unless `QUALITY_DRIFT_ENABLED`; idempotent per org-day (flags only when the snapshot row is newly inserted).
 - Shared additive edits: `core/models.py` (table list), `observability/models.py`, `firewall/abuse_models.py` (kind), `dispatcher.py`, `observability.yml` + `prometheus.yml` (rules mount), m03/m04 migration-chain tests, m03 grants list.
+
+## M13.06
+- Optional export: `infrastructure/compose/llm-observability.yml` (profile `llm-observability`, overlay on `observability.yml`) adds Phoenix (pinned `arizephoenix/phoenix:version-8.20.0`, UI on 127.0.0.1:6006) and swaps the collector config for `observability/otel-collector-llm.yaml` (second pipeline, only `ukos.*` spans). Off by default; docs `docs/ops/llm-observability-export.md` (Langfuse variant, keys env-driven, none committed).
+- Follow-up (4) done: research stages `ukos.research.plan|retrieve|synthesize|report` (attrs `seq`, `subquery_budget`) in `ResearchExecutor._run`, `ukos.graph.extract` (`chunks`) in `graph/tasks.py`; `set_prompt` called for both. Same `stage()` no-op when OTEL is off; test `tests/research/test_research_spans.py` (canary).

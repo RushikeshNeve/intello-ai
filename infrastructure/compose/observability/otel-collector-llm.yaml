@@ -1,0 +1,40 @@
+# M13.06: same as otel-collector.yaml plus a second traces pipeline that forwards only GenAI spans
+# (ukos.generate, ukos.embed, ukos.research.*, ukos.graph.*, ukos.retrieve/rerank/verify) to Phoenix.
+# Spans carry numbers and ids only (see apps/api/app/core/tracing_genai.py): no prompt or answer text.
+# To use Langfuse instead, replace the otlphttp/llm exporter endpoint with
+# ${LANGFUSE_OTLP_ENDPOINT} (e.g. http://langfuse-web:3000/api/public/otel) and add the Basic auth header
+# built from your Langfuse public/secret key (docs/ops/llm-observability-export.md).
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+  batch: {}
+  filter/genai:
+    error_mode: ignore
+    traces:
+      span:
+        - 'not IsMatch(name, "^ukos\\.")'
+exporters:
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+  otlphttp/llm:
+    endpoint: http://phoenix:6006
+    tls:
+      insecure: true
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp/jaeger]
+    traces/llm:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/genai, batch]
+      exporters: [otlphttp/llm]
