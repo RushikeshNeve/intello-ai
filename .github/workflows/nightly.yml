@@ -61,3 +61,40 @@ jobs:
       - name: host.docker.internal for the stub servers on the runner
         run: echo "172.17.0.1 host.docker.internal" | sudo tee -a /etc/hosts
       - run: bash tests/e2e/acceptance/run.sh
+
+  redteam:
+    name: red-team attack corpus (M14.09)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # contents: write only to commit the append-only trend file docs/security/redteam-history.csv (schedule runs).
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: cd apps/api && uv sync --frozen
+      - name: run the corpus (fails on any regression vs the committed expectations)
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then ARGS="--append-history"; else ARGS=""; fi
+          bash scripts/ci/redteam.sh $ARGS
+      - name: summary
+        if: always()
+        run: cat reports/redteam/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: redteam-report
+          path: reports/redteam
+      - name: commit the trend file (nightly schedule only)
+        if: github.event_name == 'schedule' && success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/security/redteam-history.csv
+          git diff --cached --quiet || (git commit -m "chore(redteam): nightly trend" && git push)
